@@ -1,0 +1,95 @@
+{
+  "name": "Amazon critical non-Vine reviews to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/miskic~amazon-reviews-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "YOUR_APIFY_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"asins\": [\"B0F5HSNDXF\"],\n  \"maxReviews\": 50,\n  \"filterByRatings\": [\"critical\"],\n  \"excludeVine\": true,\n  \"verifiedOnly\": true,\n  \"onlyNewReviews\": true,\n  \"monitorName\": \"amazon-complaints\"\n}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "name": "Scrape Amazon Reviews",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "PASTE_YOUR_GOOGLE_SHEET_URL"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ASIN": "={{ $json.asin }}",
+            "Product": "={{ $json.productTitle }}",
+            "Rating": "={{ $json.rating }}",
+            "Date": "={{ $json.date }}",
+            "Verified": "={{ $json.verified }}",
+            "Variant": "={{ $json.variant || '' }}",
+            "Title": "={{ $json.title }}",
+            "Review": "={{ $json.text }}",
+            "Product URL": "={{ $json.productUrl }}"
+          }
+        },
+        "options": {}
+      },
+      "name": "Add to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [500, 0]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Scrape Amazon Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Amazon Reviews": {
+      "main": [
+        [
+          {
+            "node": "Add to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
